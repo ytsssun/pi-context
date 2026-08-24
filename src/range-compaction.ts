@@ -1,5 +1,6 @@
 import type { ContextEvent, ExtensionAPI, ExtensionContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 import { Type, type Static, type TextContent, type ToolCall } from "@earendil-works/pi-ai";
+import { DefaultAutoCompactionThresholdPercent, loadPiContextConfig } from "./config.js";
 
 type AgentMessage = ContextEvent["messages"][number];
 
@@ -8,7 +9,7 @@ const MessageIdPattern = /^m\d{4,}$/;
 const BlockIdPattern = /^b\d+$/;
 const PrunedOutput = "[Tool output pruned: duplicate, stale, or superseded. Re-run the tool if needed.]";
 const PurgedInput = "[Historical failed tool input pruned]";
-export const RangeCompactionTriggerPercent = 50;
+export const RangeCompactionTriggerPercent = DefaultAutoCompactionThresholdPercent;
 
 export interface RangeCompactionBlock {
     id: string;
@@ -422,12 +423,17 @@ export const registerRangeCompaction = (
     let state = createRangeCompactionState();
     let latestMessages: AgentMessage[] = [];
     let thresholdAdvisoryShown = false;
+    let triggerPercent = options.triggerPercent ?? RangeCompactionTriggerPercent;
 
     const persist = () => pi.appendEntry(StateEntryType, state);
     const restore = (ctx: ExtensionContext) => {
         state = restoreRangeCompactionState(ctx.sessionManager.getBranch());
         latestMessages = [];
         thresholdAdvisoryShown = false;
+        triggerPercent = options.triggerPercent ?? loadPiContextConfig(
+            ctx.cwd,
+            ctx.isProjectTrusted?.() ?? false,
+        ).autoCompactionThresholdPercent;
     };
 
     pi.on("session_start", async (_event, ctx) => restore(ctx));
@@ -442,7 +448,6 @@ export const registerRangeCompaction = (
     pi.on("context", async (event, ctx) => {
         latestMessages = event.messages;
         const usagePercent = ctx.getContextUsage()?.percent ?? undefined;
-        const triggerPercent = options.triggerPercent ?? RangeCompactionTriggerPercent;
         let showAdvisory = false;
         if (usagePercent !== undefined && usagePercent >= triggerPercent) {
             if (!thresholdAdvisoryShown) {

@@ -173,16 +173,16 @@ test("purges stale failed inputs but preserves the error result", () => {
 test("advises suffix compaction before ranged cleanup and built-in fallback", () => {
     const messages = [user("old", 1), assistant("old reply", 2), user("current", 3)];
 
-    assert.equal(addRangeCompactionAdvisory(messages, 84.9, 85), messages);
+    assert.equal(addRangeCompactionAdvisory(messages, 49.9, 50), messages);
 
-    const projected = addRangeCompactionAdvisory(messages, 85, 85);
+    const projected = addRangeCompactionAdvisory(messages, 50, 50);
     assert.notEqual(projected, messages);
     const advisory = projected[2].content.at(-1).text;
     assert.match(advisory, /call context_compact/);
     assert.match(advisory, /context_range_inspect and then context_compact_range/);
     assert.match(advisory, /built-in compaction is the last-resort/);
     assert.ok(advisory.indexOf("call context_compact") < advisory.indexOf("context_range_inspect"));
-    assert.match(advisory, /85\.0%/);
+    assert.match(advisory, /50\.0%/);
     assert.equal(projected[0], messages[0]);
 });
 
@@ -196,12 +196,12 @@ test("threshold advisory never aborts or requests full compaction", async () => 
         registerCommand() {},
         registerTool() {},
         appendEntry(type, data) { appended.push({ type, data: structuredClone(data) }); },
-    }, { triggerPercent: 85 });
+    }, { triggerPercent: 50 });
 
     const messages = [user("old", 1), assistant("old reply", 2), user("current", 3)];
     await handlers.get("session_start")({}, { sessionManager: { getBranch: () => [] } });
     const context = {
-        getContextUsage: () => ({ percent: 85 }),
+        getContextUsage: () => ({ percent: 50 }),
         abort() { aborted = true; },
         compact() { compacted = true; },
     };
@@ -227,14 +227,14 @@ test("registers a model tool that persists and applies ranged compaction", async
         registerTool(tool) { tools.set(tool.name, tool); },
         appendEntry(type, data) { appended.push({ type, data: structuredClone(data) }); },
     };
-    registerRangeCompaction(pi, { triggerPercent: 85 });
+    registerRangeCompaction(pi, { triggerPercent: 50 });
     assert.ok(commands.has("context-ranges"));
     assert.ok(tools.has("context_range_inspect"));
     assert.ok(tools.has("context_compact_range"));
 
     const messages = [user("old goal", 1), assistant("old investigation", 2), user("current task", 3)];
     await handlers.get("session_start")({}, { sessionManager: { getBranch: () => [] } });
-    const context = { getContextUsage: () => ({ percent: 85 }) };
+    const context = { getContextUsage: () => ({ percent: 50 }), abort() {} };
     const firstProjection = await handlers.get("context")({ messages }, context);
     assert.doesNotMatch(JSON.stringify(firstProjection.messages), /pi-context-message-id/);
 
