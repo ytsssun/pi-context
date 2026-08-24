@@ -60,10 +60,22 @@ This extension adds the `context-management` skill, which guides agents to keep 
 5. **✂️ Compact range (`context_compact_range`) — second priority**
    When suffix compaction is not appropriate, replace completed prefix or middle ranges in the model-facing context with state summaries while preserving later messages verbatim. The agent obtains boundaries from `context_range_inspect`; original session history remains unchanged.
 
-At 50% context usage, pi-context injects a one-time advisory that enforces this order:
+At the configured context-usage threshold, pi-context injects a one-time advisory that enforces this order:
 
 1. `context_compact` for a completed suffix at a valid continuation boundary.
 2. `context_compact_range` for completed prefix/middle history when the active frontier must remain raw.
 3. Pi's built-in full compaction only as near-limit or overflow recovery.
 
 The advisory never aborts the active turn and never requests full compaction.
+
+### Configuration
+
+The context-management advisory threshold defaults to 50%. It does not limit semantic checkpoint-based `context_compact`; it only reminds the agent to apply the precedence above and performs deterministic stale-output cleanup. The existing configuration key is retained for compatibility:
+
+```json
+{
+  "autoCompactionThresholdPercent": 50
+}
+```
+
+A trusted project can override the global value with `.pi/pi-context.json`. The value must be greater than 0 and at most 100.

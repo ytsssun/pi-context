@@ -143,7 +143,7 @@ Do not compact while exploration is still active, when the result is unstable, j
 
 Use it only when suffix compaction is not appropriate and a completed or stale prefix/middle segment can become a summary while later messages remain verbatim.
 
-Choose ranges conservatively. Semantic checkpoint-based `context_compact` is always preferred when its gate passes. At 50% context usage, an advisory reminds you to apply this precedence; it never aborts work or requests full compaction. Pi's built-in full compaction is the last resort near the model limit or after overflow.
+Choose ranges conservatively. Semantic checkpoint-based `context_compact` is always preferred when its gate passes. At the configured context-usage threshold (50% by default), an advisory reminds you to apply this precedence; it never aborts work or requests full compaction. Pi's built-in full compaction is the last resort near the model limit or after overflow.
 
 - preserve the recent active frontier and unresolved user instructions
 - keep evidence raw when the immediate next step must inspect it directly
